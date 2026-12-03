@@ -1,11 +1,24 @@
 from __future__ import annotations
 
 import csv
+import re
 from io import BytesIO, StringIO
 from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
+
+
+_XML_FORBIDDEN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def write_xlsx_cell(worksheet, row: int, column: int, value: Any) -> None:
+    if isinstance(value, str):
+        value = _XML_FORBIDDEN.sub(lambda match: f"\\u{ord(match[0]):04X}", value)
+        cell = worksheet.cell(row=row, column=column, value=value)
+        cell.data_type = "s"
+    else:
+        worksheet.cell(row=row, column=column, value=value)
 
 
 def ordered_columns(rows: list[dict[str, Any]], columns: list[str] | None = None) -> list[str]:
@@ -37,9 +50,11 @@ def to_xlsx_bytes(rows: list[dict[str, Any]], columns: list[str] | None) -> byte
     wb = Workbook()
     ws = wb.active
     ws.title = "JSON Table"
-    ws.append(cols)
-    for row in rows:
-        ws.append([_cell(row.get(c)) for c in cols])
+    for column, heading in enumerate(cols, start=1):
+        write_xlsx_cell(ws, 1, column, heading)
+    for row_number, row in enumerate(rows, start=2):
+        for column, heading in enumerate(cols, start=1):
+            write_xlsx_cell(ws, row_number, column, _cell(row.get(heading)))
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     for idx, col in enumerate(cols, 1):
