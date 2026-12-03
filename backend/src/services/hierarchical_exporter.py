@@ -8,6 +8,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from src.services.exporter import write_xlsx_cell
+
 Path = tuple[str, ...]
 
 
@@ -56,11 +58,11 @@ def to_hierarchical_xlsx_bytes(data: Any, max_depth: int = 80) -> bytes:
 
     for ridx, row in enumerate(header_rows, start=1):
         for cidx, value in enumerate(row, start=1):
-            ws.cell(row=ridx, column=cidx, value=value)
+            write_xlsx_cell(ws, ridx, cidx, value)
 
     for ridx, row in enumerate(rows, start=header_depth + 1):
         for cidx, value in enumerate(row, start=1):
-            ws.cell(row=ridx, column=cidx, value=value)
+            write_xlsx_cell(ws, ridx, cidx, value)
 
     ws.freeze_panes = ws.cell(row=header_depth + 1, column=1).coordinate
     _style_sheet(ws, header_depth, len(rows), col_count)
